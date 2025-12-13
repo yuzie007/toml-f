@@ -43,11 +43,9 @@ jobs:
             build-type: debug
             toolchain: {compiler: gcc, version: '12', build: fpm}
 
-          # - os: windows-latest
-          #   build: meson
-          #   build-type: debug
-          #   compiler: gcc
-          #   shell: msys2 {0}
+          - os: windows-latest
+            build-type: debug
+            toolchain: {compiler: gcc, version: '12', build: meson}
 
     defaults:
       run:
@@ -122,7 +120,6 @@ jobs:
           fi
 
       - name: Install build and test dependencies
-        if: ${{ ! contains(matrix.os, 'windows') }}
         run: pip3 install ${{ env.PIP_PACKAGES }} ${{ env.PIP_EXTRAS }}
 
       - name: Configure build (meson)
