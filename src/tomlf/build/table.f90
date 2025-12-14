@@ -638,6 +638,7 @@ subroutine get_child_table(table, key, ptr, requested, stat, origin)
 
    class(toml_value), pointer :: tmp
    logical :: is_requested
+   integer :: stat_
 
    if (.not.initialized(table)) call new_table(table)
 
@@ -653,22 +654,22 @@ subroutine get_child_table(table, key, ptr, requested, stat, origin)
 
    if (associated(tmp)) then
       ptr => cast_to_table(tmp)
-      if (present(stat)) then
-         if (associated(ptr)) then
-            stat = toml_stat%success
-         else
-            stat = toml_stat%type_mismatch
-         end if
+      if (associated(ptr)) then
+         stat_ = toml_stat%success
+      else
+         stat_ = toml_stat%type_mismatch
       end if
       if (present(origin)) origin = tmp%origin
    else
       if (is_requested) then
-         call add_table(table, key, ptr, stat)
+         call add_table(table, key, ptr, stat_)
       else
-         if (present(stat)) stat = toml_stat%success
+         stat_ = toml_stat%success
       end if
       if (present(origin)) origin = table%origin
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine get_child_table
 
@@ -695,6 +696,7 @@ subroutine get_child_array(table, key, ptr, requested, stat, origin)
 
    class(toml_value), pointer :: tmp
    logical :: is_requested
+   integer :: stat_
 
    if (.not.initialized(table)) call new_table(table)
 
@@ -710,22 +712,22 @@ subroutine get_child_array(table, key, ptr, requested, stat, origin)
 
    if (associated(tmp)) then
       ptr => cast_to_array(tmp)
-      if (present(stat)) then
-         if (associated(ptr)) then
-            stat = toml_stat%success
-         else
-            stat = toml_stat%type_mismatch
-         end if
+      if (associated(ptr)) then
+         stat_ = toml_stat%success
+      else
+         stat_ = toml_stat%type_mismatch
       end if
       if (present(origin)) origin = tmp%origin
    else
       if (is_requested) then
-         call add_array(table, key, ptr, stat)
+         call add_array(table, key, ptr, stat_)
       else
-         if (present(stat)) stat = toml_stat%success
+         stat_ = toml_stat%success
       end if
       if (present(origin)) origin = table%origin
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine get_child_array
 
@@ -752,6 +754,7 @@ subroutine get_child_keyval(table, key, ptr, requested, stat, origin)
 
    class(toml_value), pointer :: tmp
    logical :: is_requested
+   integer :: stat_
 
    if (.not.initialized(table)) call new_table(table)
 
@@ -767,22 +770,22 @@ subroutine get_child_keyval(table, key, ptr, requested, stat, origin)
 
    if (associated(tmp)) then
       ptr => cast_to_keyval(tmp)
-      if (present(stat)) then
-         if (associated(ptr)) then
-            stat = toml_stat%success
-         else
-            stat = toml_stat%type_mismatch
-         end if
+      if (associated(ptr)) then
+         stat = toml_stat%success
+      else
+         stat = toml_stat%type_mismatch
       end if
       if (present(origin)) origin = tmp%origin
    else
       if (is_requested) then
-         call add_keyval(table, key, ptr, stat)
+         call add_keyval(table, key, ptr, stat_)
       else
-         if (present(stat)) stat = toml_stat%success
+         stat_ = toml_stat%success
       end if
       if (present(origin)) origin = table%origin
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine get_child_keyval
 
@@ -809,23 +812,26 @@ subroutine get_child_value_float_sp(table, key, val, default, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, present(default), stat, origin)
+   call get_value(table, key, ptr, present(default), stat_, origin)
 
    if (associated(ptr)) then
       if (allocated(ptr%val)) then
-         call get_value(ptr, val, stat, origin)
+         call get_value(ptr, val, stat_, origin)
       else
          if (present(default)) then
             call set_value(ptr, default)
-            call get_value(ptr, val, stat=stat)
+            call get_value(ptr, val, stat=stat_)
          else
-            if (present(stat)) stat = toml_stat%fatal
+            stat_ = toml_stat%fatal
          end if
       end if
    else if (.not.present(default)) then
-      if (present(stat)) stat = merge(toml_stat%missing_key, stat, stat == toml_stat%success)
+      stat_ = merge(toml_stat%missing_key, stat_, stat_ == toml_stat%success)
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine get_child_value_float_sp
 
@@ -852,23 +858,26 @@ subroutine get_child_value_float_dp(table, key, val, default, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, present(default), stat, origin)
+   call get_value(table, key, ptr, present(default), stat_, origin)
 
    if (associated(ptr)) then
       if (allocated(ptr%val)) then
-         call get_value(ptr, val, stat, origin)
+         call get_value(ptr, val, stat_, origin)
       else
          if (present(default)) then
             call set_value(ptr, default)
             call get_value(ptr, val, stat=stat)
          else
-            if (present(stat)) stat = toml_stat%fatal
+            stat_ = toml_stat%fatal
          end if
       end if
    else if (.not.present(default)) then
-      if (present(stat)) stat = merge(toml_stat%missing_key, stat, stat == toml_stat%success)
+      stat_ = merge(toml_stat%missing_key, stat_, stat_ == toml_stat%success)
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine get_child_value_float_dp
 
@@ -895,23 +904,26 @@ subroutine get_child_value_integer_i1(table, key, val, default, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, present(default), stat, origin)
+   call get_value(table, key, ptr, present(default), stat_, origin)
 
    if (associated(ptr)) then
       if (allocated(ptr%val)) then
-         call get_value(ptr, val, stat, origin)
+         call get_value(ptr, val, stat_, origin)
       else
          if (present(default)) then
             call set_value(ptr, default)
-            call get_value(ptr, val, stat=stat)
+            call get_value(ptr, val, stat=stat_)
          else
-            if (present(stat)) stat = toml_stat%fatal
+            stat_ = toml_stat%fatal
          end if
       end if
    else if (.not.present(default)) then
-      if (present(stat)) stat = merge(toml_stat%missing_key, stat, stat == toml_stat%success)
+      stat_ = merge(toml_stat%missing_key, stat_, stat_ == toml_stat%success)
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine get_child_value_integer_i1
 
@@ -938,23 +950,26 @@ subroutine get_child_value_integer_i2(table, key, val, default, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, present(default), stat, origin)
+   call get_value(table, key, ptr, present(default), stat_, origin)
 
    if (associated(ptr)) then
       if (allocated(ptr%val)) then
-         call get_value(ptr, val, stat, origin)
+         call get_value(ptr, val, stat_, origin)
       else
          if (present(default)) then
             call set_value(ptr, default)
-            call get_value(ptr, val, stat=stat)
+            call get_value(ptr, val, stat=stat_)
          else
-            if (present(stat)) stat = toml_stat%fatal
+            stat_ = toml_stat%fatal
          end if
       end if
    else if (.not.present(default)) then
-      if (present(stat)) stat = merge(toml_stat%missing_key, stat, stat == toml_stat%success)
+      stat_ = merge(toml_stat%missing_key, stat_, stat_ == toml_stat%success)
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine get_child_value_integer_i2
 
@@ -981,23 +996,26 @@ subroutine get_child_value_integer_i4(table, key, val, default, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, present(default), stat, origin)
+   call get_value(table, key, ptr, present(default), stat_, origin)
 
    if (associated(ptr)) then
       if (allocated(ptr%val)) then
-         call get_value(ptr, val, stat, origin)
+         call get_value(ptr, val, stat_, origin)
       else
          if (present(default)) then
             call set_value(ptr, default)
-            call get_value(ptr, val, stat=stat)
+            call get_value(ptr, val, stat=stat_)
          else
-            if (present(stat)) stat = toml_stat%fatal
+            stat_ = toml_stat%fatal
          end if
       end if
    else if (.not.present(default)) then
-      if (present(stat)) stat = merge(toml_stat%missing_key, stat, stat == toml_stat%success)
+      stat_ = merge(toml_stat%missing_key, stat_, stat_ == toml_stat%success)
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine get_child_value_integer_i4
 
@@ -1024,23 +1042,26 @@ subroutine get_child_value_integer_i8(table, key, val, default, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, present(default), stat, origin)
+   call get_value(table, key, ptr, present(default), stat_, origin)
 
    if (associated(ptr)) then
       if (allocated(ptr%val)) then
-         call get_value(ptr, val, stat, origin)
+         call get_value(ptr, val, stat_, origin)
       else
          if (present(default)) then
             call set_value(ptr, default)
-            call get_value(ptr, val, stat=stat)
+            call get_value(ptr, val, stat=stat_)
          else
-            if (present(stat)) stat = toml_stat%fatal
+            stat_ = toml_stat%fatal
          end if
       end if
    else if (.not.present(default)) then
-      if (present(stat)) stat = merge(toml_stat%missing_key, stat, stat == toml_stat%success)
+      stat_ = merge(toml_stat%missing_key, stat_, stat_ == toml_stat%success)
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine get_child_value_integer_i8
 
@@ -1067,23 +1088,26 @@ subroutine get_child_value_bool(table, key, val, default, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, present(default), stat, origin)
+   call get_value(table, key, ptr, present(default), stat_, origin)
 
    if (associated(ptr)) then
       if (allocated(ptr%val)) then
-         call get_value(ptr, val, stat, origin)
+         call get_value(ptr, val, stat_, origin)
       else
          if (present(default)) then
             call set_value(ptr, default)
-            call get_value(ptr, val, stat=stat)
+            call get_value(ptr, val, stat=stat_)
          else
-            if (present(stat)) stat = toml_stat%fatal
+            stat_ = toml_stat%fatal
          end if
       end if
    else if (.not.present(default)) then
-      if (present(stat)) stat = merge(toml_stat%missing_key, stat, stat == toml_stat%success)
+      stat_ = merge(toml_stat%missing_key, stat_, stat_ == toml_stat%success)
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine get_child_value_bool
 
@@ -1110,23 +1134,26 @@ subroutine get_child_value_datetime(table, key, val, default, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, present(default), stat, origin)
+   call get_value(table, key, ptr, present(default), stat_, origin)
 
    if (associated(ptr)) then
       if (allocated(ptr%val)) then
-         call get_value(ptr, val, stat, origin)
+         call get_value(ptr, val, stat_, origin)
       else
          if (present(default)) then
             call set_value(ptr, default)
-            call get_value(ptr, val, stat=stat)
+            call get_value(ptr, val, stat=stat_)
          else
-            if (present(stat)) stat = toml_stat%fatal
+            stat_ = toml_stat%fatal
          end if
       end if
    else if (.not.present(default)) then
-      if (present(stat)) stat = merge(toml_stat%missing_key, stat, stat == toml_stat%success)
+      stat_ = merge(toml_stat%missing_key, stat_, stat_ == toml_stat%success)
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine get_child_value_datetime
 
@@ -1153,23 +1180,26 @@ subroutine get_child_value_string(table, key, val, default, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, present(default), stat, origin)
+   call get_value(table, key, ptr, present(default), stat_, origin)
 
    if (associated(ptr)) then
       if (allocated(ptr%val)) then
-         call get_value(ptr, val, stat, origin)
+         call get_value(ptr, val, stat_, origin)
       else
          if (present(default)) then
             call set_value(ptr, default)
-            call get_value(ptr, val, stat=stat)
+            call get_value(ptr, val, stat=stat_)
          else
-            if (present(stat)) stat = toml_stat%fatal
+            stat_ = toml_stat%fatal
          end if
       end if
    else if (.not.present(default)) then
-      if (present(stat)) stat = merge(toml_stat%missing_key, stat, stat == toml_stat%success)
+      stat_ = merge(toml_stat%missing_key, stat_, stat_ == toml_stat%success)
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine get_child_value_string
 
@@ -1193,16 +1223,17 @@ subroutine set_child_value_float_sp(table, key, val, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, .true., stat, origin)
+   call get_value(table, key, ptr, .true., stat_, origin)
 
    if (associated(ptr)) then
-      call set_value(ptr, val, stat, origin)
+      call set_value(ptr, val, stat_, origin)
    else
-      if (present(stat)) then
-         if (stat == toml_stat%success) stat = toml_stat%fatal
-      end if
+      if (stat_ == toml_stat%success) stat_ = toml_stat%fatal
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine set_child_value_float_sp
 
@@ -1226,16 +1257,17 @@ subroutine set_child_value_float_dp(table, key, val, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, .true., stat, origin)
+   call get_value(table, key, ptr, .true., stat_, origin)
 
    if (associated(ptr)) then
-      call set_value(ptr, val, stat, origin)
+      call set_value(ptr, val, stat_, origin)
    else
-      if (present(stat)) then
-         if (stat == toml_stat%success) stat = toml_stat%fatal
-      end if
+      if (stat_ == toml_stat%success) stat_ = toml_stat%fatal
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine set_child_value_float_dp
 
@@ -1259,16 +1291,17 @@ subroutine set_child_value_integer_i1(table, key, val, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, .true., stat, origin)
+   call get_value(table, key, ptr, .true., stat_, origin)
 
    if (associated(ptr)) then
-      call set_value(ptr, val, stat, origin)
+      call set_value(ptr, val, stat_, origin)
    else
-      if (present(stat)) then
-         if (stat == toml_stat%success) stat = toml_stat%fatal
-      end if
+      if (stat_ == toml_stat%success) stat_ = toml_stat%fatal
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine set_child_value_integer_i1
 
@@ -1292,16 +1325,17 @@ subroutine set_child_value_integer_i2(table, key, val, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, .true., stat, origin)
+   call get_value(table, key, ptr, .true., stat_, origin)
 
    if (associated(ptr)) then
-      call set_value(ptr, val, stat, origin)
+      call set_value(ptr, val, stat_, origin)
    else
-      if (present(stat)) then
-         if (stat == toml_stat%success) stat = toml_stat%fatal
-      end if
+      if (stat_ == toml_stat%success) stat_ = toml_stat%fatal
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine set_child_value_integer_i2
 
@@ -1325,16 +1359,17 @@ subroutine set_child_value_integer_i4(table, key, val, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, .true., stat, origin)
+   call get_value(table, key, ptr, .true., stat_, origin)
 
    if (associated(ptr)) then
-      call set_value(ptr, val, stat, origin)
+      call set_value(ptr, val, stat_, origin)
    else
-      if (present(stat)) then
-         if (stat == toml_stat%success) stat = toml_stat%fatal
-      end if
+      if (stat_ == toml_stat%success) stat_ = toml_stat%fatal
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine set_child_value_integer_i4
 
@@ -1358,16 +1393,17 @@ subroutine set_child_value_integer_i8(table, key, val, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, .true., stat, origin)
+   call get_value(table, key, ptr, .true., stat_, origin)
 
    if (associated(ptr)) then
-      call set_value(ptr, val, stat, origin)
+      call set_value(ptr, val, stat_, origin)
    else
-      if (present(stat)) then
-         if (stat == toml_stat%success) stat = toml_stat%fatal
-      end if
+      if (stat_ == toml_stat%success) stat_ = toml_stat%fatal
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine set_child_value_integer_i8
 
@@ -1391,16 +1427,17 @@ subroutine set_child_value_bool(table, key, val, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, .true., stat, origin)
+   call get_value(table, key, ptr, .true., stat_, origin)
 
    if (associated(ptr)) then
-      call set_value(ptr, val, stat, origin)
+      call set_value(ptr, val, stat_, origin)
    else
-      if (present(stat)) then
-         if (stat == toml_stat%success) stat = toml_stat%fatal
-      end if
+      if (stat_ == toml_stat%success) stat_ = toml_stat%fatal
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine set_child_value_bool
 
@@ -1424,16 +1461,17 @@ subroutine set_child_value_datetime(table, key, val, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, .true., stat, origin)
+   call get_value(table, key, ptr, .true., stat_, origin)
 
    if (associated(ptr)) then
-      call set_value(ptr, val, stat, origin)
+      call set_value(ptr, val, stat_, origin)
    else
-      if (present(stat)) then
-         if (stat == toml_stat%success) stat = toml_stat%fatal
-      end if
+      if (stat_ == toml_stat%success) stat_ = toml_stat%fatal
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine set_child_value_datetime
 
@@ -1457,16 +1495,17 @@ subroutine set_child_value_string(table, key, val, stat, origin)
    integer, intent(out), optional :: origin
 
    type(toml_keyval), pointer :: ptr
+   integer :: stat_
 
-   call get_value(table, key, ptr, .true., stat, origin)
+   call get_value(table, key, ptr, .true., stat_, origin)
 
    if (associated(ptr)) then
-      call set_value(ptr, val, stat, origin)
+      call set_value(ptr, val, stat_, origin)
    else
-      if (present(stat)) then
-         if (stat == toml_stat%success) stat = toml_stat%fatal
-      end if
+      if (stat_ == toml_stat%success) stat_ = toml_stat%fatal
    end if
+
+   if (present(stat)) stat = stat_
 
 end subroutine set_child_value_string
 
